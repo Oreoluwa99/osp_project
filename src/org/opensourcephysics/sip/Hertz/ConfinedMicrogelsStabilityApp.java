@@ -8,13 +8,13 @@
  * Particle centers move in x between the walls. The y and z
  * directions are periodic; the x direction is not.
  *
- * The particles start from an FCC lattice, with its layers spread
- * evenly across the gap between the walls. At each dry volume
- * fraction, the app rebuilds the lattice, equilibrates the particles,
- * and computes the in-plane Lindemann ratio from the mean squared
- * displacement in y and z. The dry volume fraction is then increased
- * and the run repeated, so the crystal's stability is mapped at
- * fixed Lx.
+ * The particles start from an FCC lattice or from flat triangular or
+ * square layers parallel to the walls. At each dry volume fraction,
+ * the app rebuilds the starting configuration, equilibrates the
+ * particles, and computes the in-plane Lindemann ratio from the mean
+ * squared displacement in y and z. The dry volume fraction is then
+ * increased and the run repeated, so the crystal's stability is
+ * mapped at fixed Lx.
  *
  * Each run gives the Lindemann ratio, volume fraction, and mean
  * swelling ratios as functions of the dry volume fraction. Repeating
@@ -96,10 +96,17 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 
 		particles.nLayers = control.getInt("Layers"); // number of layers between the walls
 
+		particles.layerSymmetry = control.getString("Layer symmetry"); // "triangular" or "square"
+
 		if (configuration.toUpperCase().equals("LAYERED")) {
-			particles.nCols = 7; // particles in each row
-			particles.nRows = 8; // rows in each layer; 8/7 is close to 2/sqrt(3), so a triangular layer fits the square box
-			particles.N = particles.nLayers * particles.nCols * particles.nRows; // 56 particles per layer
+			if (particles.layerSymmetry.equalsIgnoreCase("triangular")) {
+				particles.nCols = 7; // particles in each row
+				particles.nRows = 8; // 8/7 is close to 2/sqrt(3), so a triangular layer fits the square box
+			} else {
+				particles.nCols = 8; // equal rows and columns, so a square layer fits the square box
+				particles.nRows = 8;
+			}
+			particles.N = particles.nLayers * particles.nCols * particles.nRows; // 56 per triangular layer, 64 per square layer
 		}
 
 		particles.dryR = control.getDouble("Dry radius [nm]");
@@ -318,12 +325,13 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		firstDensityRun = true;
 		enableStepsPerDisplay(true);
 		//control.setValue("Lambda increment", 0.1);
-		control.setValue("DryVolFracStart", 0.005);
-		control.setValue("DryVolFrac Max", 0.0205);
-		control.setValue("DryVolFrac increment", 0.001);
+		control.setValue("DryVolFracStart", 0.008);
+		control.setValue("DryVolFrac Max", 0.02125);
+		control.setValue("DryVolFrac increment", 0.0005);
 		control.setValue("Initial configuration", "LAYERED");
-		control.setValue("Layers", 5); // number of layers between the walls (used when the start is LAYERED)
-		control.setValue("N", 280); // N/4 must be a perfect cube for FCC: 32, 108, 256
+		control.setValue("Layers", 2); // number of layers between the walls (used when the start is LAYERED)
+		control.setValue("Layer symmetry", "triangular"); // "triangular" or "square"
+		control.setValue("N", 112); // N/4 must be a perfect cube for FCC: 32, 108, 256
 		control.setValue("Dry radius [nm]", 50);
 		control.setValue("x-link fraction", 0.001);
 		control.setValue("Young's calibration", 1); // 10-1000
@@ -331,14 +339,14 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		control.setValue("Maximum radial distance", 10);
 		control.setValue("Displacement tolerance", 0.1);
 		control.setValue("Radius change tolerance", 0.05);
-		control.setValue("Wall separation Lx", 35.0);
+		control.setValue("Wall separation Lx", 14.0);
 		control.setValue("Delay", 10000); // steps after which statistics collection starts
 		control.setValue("Snapshot interval", 50); // steps separating successive samples
-		control.setValue("Stop", 100000); // steps after which statistics collection stops
+		control.setValue("Stop", 20000); // steps after which statistics collection stops
 		control.setValue("Size bin width", .001); // bin width of particle radius histogram
 		control.setValue("g(r) bin width", 0.1); // bin width of g(r) histogram
 		control.setValue("Delta k", .005); // bin width of S(k) histogram
-		control.setValue("File extension", "prod");
+		control.setValue("File extension", "prelim");
 		// control.setValue("Calculate structure", false); // true means calculate g(r) and S(k)
 		control.setValue("Calculate structure", false); // true means calculate g(r) and S(k)
 		control.setAdjustableValue("Visualization on", true);
@@ -386,6 +394,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 				"# Number of particles: " + particles.N,
 				"# Initial configuration: " + particles.initConfig,
 				"# Layers: " + particles.nLayers,
+				"# Layer symmetry: " + particles.layerSymmetry,
 				"# Dry microgel radius [nm]: " + particles.dryR,
 				"# Number of monomers: " + particles.nMon,
 				"# Number of chains: " + particles.nChains,

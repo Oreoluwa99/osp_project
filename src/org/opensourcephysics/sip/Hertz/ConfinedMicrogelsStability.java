@@ -5,8 +5,8 @@
    * fixed, flat walls at x = 0 and x = Lx. Particle centers move in x
    * within the walls; the y and z directions are periodic.
    *
-   * The particles start from an FCC lattice, with its layers spread
-   * evenly across the gap between the walls.
+   * The particles start from an FCC lattice or from flat triangular or
+   * square layers parallel to the walls.
    *
    * Trial moves change particle positions and radii. The Metropolis energy
    * change includes microgel–microgel Hertz interactions, microgel–wall
@@ -101,6 +101,7 @@
       public double wallYc;
       public int nLayers, nRows, nCols; // number of layers, rows, and columns in the initial configuration
       public double nnDistance; // in-plane nearest-neighbour distance of the starting lattice
+      public String layerSymmetry; // pattern in each layer: "triangular" or "square"
 
       /**
        * Initialize the model.
@@ -344,9 +345,11 @@
       }
 
       /**
-       * Place particles in flat triangular layers parallel to the walls.
+       * Place particles in flat layers parallel to the walls,
+       * with triangular or square order in each layer.
        */
       public void setLayeredPositions() {
+         boolean triangular = layerSymmetry.equalsIgnoreCase("triangular");
          double dy = side / nCols; // distance between particles along a row
          double dz = side / nRows; // distance between rows
          nnDistance = dy;
@@ -357,8 +360,14 @@
             for (int iz = 0; iz < nRows; iz++) {        // go through each row in the layer
                for (int iy = 0; iy < nCols; iy++) {     // go through each particle in the row
                   x[i] = (k + 0.5) * Lx / nLayers;      // which layer: spread evenly across the gap
-                  y[i] = iy * dy + (iz % 2) * dy / 2. + (k % 2) * dy / 2.;  // every second row shifted; every second layer shifted to sit in the dips
-                  z[i] = iz * dz + (k % 2) * dz / 3.;                       // which row; every second layer shifted to sit in the dips
+
+                  if (triangular) {
+                     y[i] = iy * dy + (iz % 2) * dy / 2. + (k % 2) * dy / 2.;  // every second row shifted; every second layer shifted to sit in the dips
+                     z[i] = iz * dz + (k % 2) * dz / 3.;                       // which row; every second layer shifted to sit in the dips
+                  } else {
+                     y[i] = iy * dy + (k % 2) * dy / 2.;  // plain square grid; every second layer shifted to sit over the centres of the squares
+                     z[i] = iz * dz + (k % 2) * dz / 2.;
+                  }
 
                   x0[i] = x[i];
                   y0[i] = y[i];
