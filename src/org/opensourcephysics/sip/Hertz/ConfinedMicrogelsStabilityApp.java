@@ -101,7 +101,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		if (configuration.toUpperCase().equals("LAYERED")) {
 			if (particles.layerSymmetry.equalsIgnoreCase("triangular")) {
 				particles.nCols = 7; // particles in each row
-				particles.nRows = 8; // 8/7 is close to 2/sqrt(3), so a triangular layer fits the square box
+				particles.nRows = 8; // rows sqrt(3)/2 apart; the box is made slightly shorter in z to fit them exactly
 			} else {
 				particles.nCols = 8; // equal rows and columns, so a square layer fits the square box
 				particles.nRows = 8;
@@ -134,7 +134,8 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 
 		particles.initialize(configuration);
 		control.println("Lx = " + particles.Lx + ", Yc = " + particles.Young
-				+ ", N = " + particles.N + ", side = " + decimalFormat.format(particles.side));
+				+ ", N = " + particles.N + ", side = " + decimalFormat.format(particles.side)
+				+ ", sideZ = " + decimalFormat.format(particles.sideZ));
 		positionDist = new double[100]; // Start a new position count for this run; all 100 entries begin at zero
 		
 		// write out system parameters
@@ -146,23 +147,23 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		if (display3d != null)
 		display3d.dispose(); // closes old simulation frame if present
 		display3d = new Display3DFrame("Simulation animation");
-		display3d.setPreferredMinMax(0, particles.Lx, 0, particles.side, 0, particles.side);
+		display3d.setPreferredMinMax(0, particles.Lx, 0, particles.side, 0, particles.sideZ);
 		display3d.setSquareAspect(true);
 
 		double wallThickness = 0.08;
 
 		// Left wall at x = 0
 		ElementBox leftWall = new ElementBox(); // describes each wall
-		leftWall.setSizeXYZ(wallThickness, particles.side, particles.side); // sets the size of the wall. It is particles.side wide and tall with wallThickness 
-		leftWall.setXYZ(0.0, particles.side / 2.0, particles.side / 2.0); // sets the position of the wall
+		leftWall.setSizeXYZ(wallThickness, particles.side, particles.sideZ); // sets the size of the wall. It is particles.side wide and tall with wallThickness 
+		leftWall.setXYZ(0.0, particles.side / 2.0, particles.sideZ / 2.0); // sets the position of the wall
 		leftWall.getStyle().setFillColor(new Color(0, 0, 0, 30)); // gives the wall a blue fill
 		leftWall.getStyle().setLineColor(Color.BLACK); // makes the outline blue
 		display3d.addElement(leftWall); //makes it appear in the animation
 
 		// Right wall at x = Lx
 		rightWall = new ElementBox(); // describes each wall
-		rightWall.setSizeXYZ(wallThickness, particles.side, particles.side); // sets the size of the wall. It is particles.side wide and tall with wallThickness
-		rightWall.setXYZ(particles.Lx, particles.side / 2.0, particles.side / 2.0); // sets the position of the wall
+		rightWall.setSizeXYZ(wallThickness, particles.side, particles.sideZ); // sets the size of the wall. It is particles.side wide and tall with wallThickness
+		rightWall.setXYZ(particles.Lx, particles.side / 2.0, particles.sideZ / 2.0); // sets the position of the wall
 		rightWall.getStyle().setFillColor(new Color(0, 0, 0, 30)); // gives the wall a blue fill
 		rightWall.getStyle().setLineColor(Color.BLACK); // makes the outline blue
 		display3d.addElement(rightWall); //makes it appear in the animation
@@ -188,7 +189,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 			nanoSphere[i].getStyle().setFillColor(new Color(220, 40, 40, 80));
 			// Show y and z inside the periodic display box.
 			double displayY = ((particles.y[i] % particles.side) + particles.side) % particles.side; //  Calculate the y position within the display box
-			double displayZ = ((particles.z[i] % particles.side) + particles.side) % particles.side; //  Calculate the z position within the display box
+			double displayZ = ((particles.z[i] % particles.sideZ) + particles.sideZ) % particles.sideZ; //  Calculate the z position within the display box
 
 			nanoSphere[i].setXYZ(particles.x[i], displayY, displayZ);
 		}
@@ -308,7 +309,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 				nanoSphere[i].getStyle().setFillColor(new Color(220, 40, 40, 80));
 				// Show y and z inside the periodic display box.
 				double displayY = ((particles.y[i] % particles.side) + particles.side) % particles.side;
-				double displayZ = ((particles.z[i] % particles.side) + particles.side) % particles.side;
+				double displayZ = ((particles.z[i] % particles.sideZ) + particles.sideZ) % particles.sideZ;
 
 				nanoSphere[i].setXYZ(particles.x[i], displayY, displayZ);
 			}
@@ -331,7 +332,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		control.setValue("Initial configuration", "LAYERED");
 		control.setValue("Layers", 2); // number of layers between the walls (used when the start is LAYERED)
 		control.setValue("Layer symmetry", "triangular"); // "triangular" or "square"
-		control.setValue("N", 112); // N/4 must be a perfect cube for FCC: 32, 108, 256
+		control.setValue("N", 112); // used for FCC; with LAYERED, N = layers x particles per layer
 		control.setValue("Dry radius [nm]", 50);
 		control.setValue("x-link fraction", 0.001);
 		control.setValue("Young's calibration", 1); // 10-1000
@@ -342,11 +343,11 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		control.setValue("Wall separation Lx", 14.0);
 		control.setValue("Delay", 10000); // steps after which statistics collection starts
 		control.setValue("Snapshot interval", 50); // steps separating successive samples
-		control.setValue("Stop", 20000); // steps after which statistics collection stops
+		control.setValue("Stop", 100000); // steps after which statistics collection stops
 		control.setValue("Size bin width", .001); // bin width of particle radius histogram
 		control.setValue("g(r) bin width", 0.1); // bin width of g(r) histogram
 		control.setValue("Delta k", .005); // bin width of S(k) histogram
-		control.setValue("File extension", "prelim");
+		control.setValue("File extension", "100k");
 		// control.setValue("Calculate structure", false); // true means calculate g(r) and S(k)
 		control.setValue("Calculate structure", false); // true means calculate g(r) and S(k)
 		control.setAdjustableValue("Visualization on", true);
@@ -379,7 +380,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 
 		double dx = particles.Lx / positionDist.length;
 		double meanDensity = particles.N
-				/ (particles.Lx * particles.side * particles.side);
+				/ (particles.Lx * particles.side * particles.sideZ);
 
 		// Set up the four outputs when the first dry volume fraction finishes
 		if (firstDensityRun) {
@@ -390,7 +391,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 
 			String[] parameters = {
 				"# Wall separation Lx is listed in each data row",
-				"# Ly = Lz changes with phi0",
+				"# Ly and Lz change with phi0; Lz = Ly for square layers, Lz = (8 sqrt(3)/2 / 7) Ly for triangular",
 				"# Number of particles: " + particles.N,
 				"# Initial configuration: " + particles.initConfig,
 				"# Layers: " + particles.nLayers,
@@ -465,7 +466,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 			double x = (b + 0.5) * dx;
 
 			double numberDensity = positionDist[b]
-					/ (M * particles.side * particles.side * dx);
+					/ (M * particles.side * particles.sideZ * dx);
 
 			double densityRatio = numberDensity / meanDensity;
 

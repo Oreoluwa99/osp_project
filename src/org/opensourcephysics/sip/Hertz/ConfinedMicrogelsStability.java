@@ -98,6 +98,7 @@
       public double totalVolFrac;
       public double nonOverlappingVol, volumeFraction;
       public double Lx, side, totalVol;
+      public double sideZ; // box length in z (equal to side except for triangular layers)
       public double wallYc;
       public int nLayers, nRows, nCols; // number of layers, rows, and columns in the initial configuration
       public double nnDistance; // in-plane nearest-neighbour distance of the starting lattice
@@ -166,8 +167,16 @@
          dzOverN = 0;
          volFrac = 0; // counter for system volume fraction
 
-         side = Math.sqrt((4.0 * Math.PI * N) / (3.0 * dryVolFrac * Lx)); // lateral box length in y and z (box is Lx by side by side)
-         totalVol = Lx * side * side;// box volume [units of dry radius cubed]
+         // side = Math.sqrt((4.0 * Math.PI * N) / (3.0 * dryVolFrac * Lx)); // lateral box length in y and z (box is Lx by side by side)
+         // totalVol = Lx * side * side;// box volume [units of dry radius cubed]
+
+         double aspect = 1.0; // sideZ / side; 1 for a square box
+         if (configuration.toUpperCase().equals("LAYERED") && layerSymmetry.equalsIgnoreCase("triangular")) {
+            aspect = nRows * (Math.sqrt(3.0) / 2.0) / nCols; // rows sqrt(3)/2 apart fill the box height exactly
+         }
+         side = Math.sqrt((4.0 * Math.PI * N) / (3.0 * dryVolFrac * Lx * aspect)); // box length in y
+         sideZ = aspect * side; // box length in z
+         totalVol = Lx * side * sideZ; // box volume [units of dry radius cubed]
 
          numberBins = (int) (maxRadius/sizeBinWidth);
 
@@ -351,7 +360,7 @@
       public void setLayeredPositions() {
          boolean triangular = layerSymmetry.equalsIgnoreCase("triangular");
          double dy = side / nCols; // distance between particles along a row
-         double dz = side / nRows; // distance between rows
+         double dz = triangular ? Math.sqrt(3.0) / 2.0 * dy : sideZ / nRows; // distance between rows: sqrt(3)/2 of dy for equilateral triangles
          nnDistance = dy;
          d = dy;
 
@@ -452,7 +461,7 @@
                if (j != i) {
                   xij = x[i] - x[j];
                   yij = PBC.separation(y[i] - y[j], side);
-                  zij = PBC.separation(z[i] - z[j], side);
+                  zij = PBC.separation(z[i] - z[j], sideZ);
 
                   r2 = xij * xij + yij * yij + zij * zij;
                   sigma = a[i] + a[j];
@@ -570,7 +579,7 @@
                   
                   xij = x[i] - x[j];
                   yij = PBC.separation(y[i] - y[j], side);
-                  zij = PBC.separation(z[i] - z[j], side);
+                  zij = PBC.separation(z[i] - z[j], sideZ);
    
                   r2 = xij * xij + yij * yij + zij * zij;
                   sigma = a[i] + a[j];
@@ -710,7 +719,7 @@
                if(j != i) { // consider interactions with other particles
                   xij = x[i] - x[j];
                   yij = PBC.separation(y[i]-y[j], side);
-                  zij = PBC.separation(z[i]-z[j], side);
+                  zij = PBC.separation(z[i]-z[j], sideZ);
                   r2 = xij*xij + yij*yij + zij*zij; // particle separation squared
 
                   sigma = a[i]+ a[j];
@@ -867,7 +876,7 @@
                for (int j=i+1; j<N; j++){
                   xij = x[i] - x[j];
                   yij = PBC.separation(y[i]-y[j], side);
-                  zij = PBC.separation(z[i]-z[j], side);
+                  zij = PBC.separation(z[i]-z[j], sideZ);
                   r2 = xij*xij + yij*yij + zij*zij; // particle separation squared
                   sigma = a[i]+a[j]; // sum of radii of two particles [units of dry radius]
                   da2 = Math.pow(a[i]-a[j], 2); // difference of radii squared
