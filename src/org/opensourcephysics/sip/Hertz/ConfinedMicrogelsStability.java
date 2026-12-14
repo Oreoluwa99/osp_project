@@ -1,4 +1,4 @@
-      /*
+  /*
    * ConfinedMicrogelsStability.java
    *
    * Monte Carlo simulation of compressible microgels between two
@@ -360,7 +360,12 @@
       public void setLayeredPositions() {
          boolean triangular = layerSymmetry.equalsIgnoreCase("triangular");
          double dy = side / nCols; // distance between particles along a row
-         double dz = triangular ? Math.sqrt(3.0) / 2.0 * dy : sideZ / nRows; // distance between rows: sqrt(3)/2 of dy for equilateral triangles
+         double dz; // distance between rows
+         if (triangular) {
+            dz = Math.sqrt(3.0) / 2.0 * dy; // sqrt(3)/2 of dy, so the triangles are equilateral
+         } else {
+            dz = sideZ / nRows; // equal to dy, so the grid is square
+         } // distance between rows: sqrt(3)/2 of dy for equilateral triangles
          nnDistance = dy;
          d = dy;
 
