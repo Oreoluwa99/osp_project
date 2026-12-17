@@ -277,6 +277,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 
 			if (dryVolFrac > dryVolFracMax) {
 				control.println("Scan finished at Lx = " + particles.Lx + ", files written");
+				scanComplete = true;
 				return;
 			}
 
@@ -287,8 +288,8 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		}
 		
 		// plot mean energy, pressure, swelling ratio, total energy
-		energyData.append(0, particles.steps, particles.meanPairEnergy());
-		pressureData.append(1, particles.steps, particles.meanPressure());
+		// energyData.append(0, particles.steps, particles.meanPairEnergy());
+		// pressureData.append(1, particles.steps, particles.meanPressure());
 		
 		double meanAlphaNow = 0.0;
 		for (int i = 0; i < particles.N; i++) {
@@ -296,7 +297,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		}
 		meanAlphaNow /= particles.N;
 
-		sizeData.append(2, particles.steps, meanAlphaNow);
+		// sizeData.append(2, particles.steps, meanAlphaNow);
 
 		//capToGelVolData.append(0, particles.steps, particles.meanCapToGelVol());
 
@@ -326,8 +327,8 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		firstDensityRun = true;
 		enableStepsPerDisplay(true);
 		//control.setValue("Lambda increment", 0.1);
-		control.setValue("DryVolFracStart", 0.008);
-		control.setValue("DryVolFrac Max", 0.02125);
+		control.setValue("DryVolFracStart", 0.0085);
+		control.setValue("DryVolFrac Max", 0.01405);
 		control.setValue("DryVolFrac increment", 0.0005);
 		control.setValue("Initial configuration", "LAYERED");
 		control.setValue("Layers", 2); // number of layers between the walls (used when the start is LAYERED)
@@ -347,10 +348,10 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 		control.setValue("Size bin width", .001); // bin width of particle radius histogram
 		control.setValue("g(r) bin width", 0.1); // bin width of g(r) histogram
 		control.setValue("Delta k", .005); // bin width of S(k) histogram
-		control.setValue("File extension", "100k");
+		control.setValue("File extension", "mg");
 		// control.setValue("Calculate structure", false); // true means calculate g(r) and S(k)
 		control.setValue("Calculate structure", false); // true means calculate g(r) and S(k)
-		control.setAdjustableValue("Visualization on", true);
+		control.setAdjustableValue("Visualization on", false);
 	}
 
 	public void stop() {
@@ -502,7 +503,7 @@ public class ConfinedMicrogelsStabilityApp extends AbstractSimulation {
 				+ "_Yc" + particles.wallYc
 				+ "_Lx" + particles.Lx
 				+ "_phi0" + dryVolFracStart
-				+ "_to_" + dryVolFrac
+				+ "_to_" + decimalFormat.format(dryVolFrac)
 				+ "_dphi" + particles.dphi
 				+ "_run" + particles.fileExtension + ".txt";
 
