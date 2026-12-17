@@ -365,7 +365,7 @@
             dz = Math.sqrt(3.0) / 2.0 * dy; // sqrt(3)/2 of dy, so the triangles are equilateral
          } else {
             dz = sideZ / nRows; // equal to dy, so the grid is square
-         } // distance between rows: sqrt(3)/2 of dy for equilateral triangles
+         }
          nnDistance = dy;
          d = dy;
 
